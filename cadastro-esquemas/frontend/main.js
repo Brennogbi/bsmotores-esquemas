@@ -6,18 +6,12 @@ const imagemAtualLink = document.getElementById('imagemAtual');
 const imagemAtualContainer = document.getElementById('imagemAtualContainer');
 const arquivosAtuaisList = document.getElementById('arquivosAtuais');
 const totalEsquemas = document.getElementById('total-esquemas');
-const loading = document.getElementById('loading');
-
-// Função para mostrar/esconder o spinner
-const toggleLoading = (show) => {
-  loading.style.display = show ? 'flex' : 'none';
-};
 
 // Função para atualizar o contador de esquemas
 const atualizarContador = async () => {
   toggleLoading(true);
   try {
-    const response = await fetch('https://bsmotores-esquemas.onrender.com/api/motores/contar');
+    const response = await fetch(`${API_URL}/contar`);
     const data = await response.json();
     if (totalEsquemas) {
       totalEsquemas.textContent = data.total || 0;
@@ -44,7 +38,7 @@ const preencherFormulario = async () => {
   if (motorId) {
     toggleLoading(true);
     try {
-      const response = await fetch(`https://bsmotores-esquemas.onrender.com/api/motores/buscar?_id=${motorId}`);
+      const response = await fetch(`${API_URL}/buscar?_id=${motorId}`);
       const data = await response.json();
 
       if (!data || data.length === 0) {
@@ -64,7 +58,7 @@ const preencherFormulario = async () => {
       document.getElementById('codigo').value = motor.codigo || ''; // Novo campo
 
       if (motor.imagem) {
-        imagemAtualLink.href = motor.imagem;
+        imagemAtualLink.href = urlSegura(motor.imagem);
         imagemAtualLink.textContent = 'Ver imagem atual';
         imagemAtualContainer.style.display = 'block';
       } else {
@@ -78,8 +72,8 @@ const preencherFormulario = async () => {
           const li = document.createElement('li');
           const fileName = `Arquivo ${index + 1}${arquivo.endsWith('.pdf') ? ' (PDF)' : ' (Imagem)'}`;
           li.innerHTML = `
-            <input type="checkbox" name="manterArquivo" value="${arquivo}" checked>
-            <a href="${arquivo}" target="_blank">${fileName}</a>
+            <input type="checkbox" name="manterArquivo" value="${escapeHtml(arquivo)}" checked>
+            <a href="${escapeHtml(urlSegura(arquivo))}" target="_blank" rel="noopener">${fileName}</a>
           `;
           arquivosAtuaisList.appendChild(li);
         });
@@ -125,11 +119,11 @@ formCadastro.addEventListener('submit', async function (event) {
 
   const method = motorId ? 'PUT' : 'POST';
   const url = motorId
-    ? `https://bsmotores-esquemas.onrender.com/api/motores/${motorId}`
-    : 'https://bsmotores-esquemas.onrender.com/api/motores/cadastrar';
+    ? `${API_URL}/${motorId}`
+    : `${API_URL}/cadastrar`;
 
   try {
-    const response = await fetch(url, {
+    const response = await fetchAutenticado(url, {
       method: method,
       body: formData
     });
@@ -154,7 +148,7 @@ formCadastro.addEventListener('submit', async function (event) {
     }
   } catch (err) {
     console.error('Erro ao conectar com o servidor:', err);
-    alert('❌ Erro ao conectar com o servidor.');
+    alert('❌ ' + (err.message === 'Senha não informada.' ? err.message : 'Erro ao conectar com o servidor.'));
   } finally {
     toggleLoading(false);
   }

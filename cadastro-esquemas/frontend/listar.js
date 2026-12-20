@@ -1,18 +1,12 @@
 const formListar = document.getElementById('form-listar');
 const resultado = document.getElementById('resultado');
 const totalEsquemas = document.getElementById('total-esquemas');
-const loading = document.getElementById('loading');
-
-// Função para mostrar/esconder o spinner
-const toggleLoading = (show) => {
-  loading.style.display = show ? 'flex' : 'none';
-};
 
 // Função para atualizar o contador de esquemas
 const atualizarContador = async () => {
   toggleLoading(true);
   try {
-    const response = await fetch('https://bsmotores-esquemas.onrender.com/api/motores/contar');
+    const response = await fetch(`${API_URL}/contar`);
     const data = await response.json();
     totalEsquemas.textContent = data.total || 0;
   } catch (err) {
@@ -37,7 +31,7 @@ formListar.addEventListener('submit', async function (event) {
   });
 
   try {
-    const response = await fetch(`https://bsmotores-esquemas.onrender.com/api/motores/buscar?${params.toString()}`);
+    const response = await fetch(`${API_URL}/buscar?${params.toString()}`);
     const data = await response.json();
 
     resultado.innerHTML = '';
@@ -56,7 +50,7 @@ formListar.addEventListener('submit', async function (event) {
         arquivosHtml = '<p>Arquivos Adicionais:</p><ul>';
         esquema.arquivos.forEach((arquivo, index) => {
           const fileName = `Arquivo ${index + 1}${arquivo.endsWith('.pdf') ? ' (PDF)' : ' (Imagem)'}`;
-          arquivosHtml += `<li><a href="${arquivo}" target="_blank" download>${fileName}</a></li>`;
+          arquivosHtml += `<li><a href="${escapeHtml(urlSegura(arquivo))}" target="_blank" rel="noopener">${fileName}</a></li>`;
         });
         arquivosHtml += '</ul>';
       } else {
@@ -64,18 +58,18 @@ formListar.addEventListener('submit', async function (event) {
       }
 
       div.innerHTML = `
-        <h3>Marca: ${esquema.marca}</h3>
-        <p>CV: ${esquema.cv}</p>
-        <p>Voltagem: ${esquema.voltagem}</p>
-        <p>Tensão: ${esquema.tensao}</p>
-        <p>Tipo de Ligação: ${esquema.tipoLigacao}</p>
-        <p>Código: ${esquema.codigo || '---'}</p>
-        <p class="observacoes">Observações: ${esquema.observacoes ? esquema.observacoes.replace(/\n/g, '<br>') : '---'}</p>
-        ${esquema.imagem ? `<img src="${esquema.imagem}" alt="Imagem do esquema" style="max-width: 300px;">` : '<p>Sem imagem</p>'}
-        ${esquema.imagem ? `<br><a href="${esquema.imagem}" download target="_blank">📥 Baixar imagem</a>` : ''}
+        <h3>Marca: ${escapeHtml(esquema.marca)}</h3>
+        <p>CV: ${escapeHtml(esquema.cv)}</p>
+        <p>Voltagem: ${escapeHtml(esquema.voltagem)}</p>
+        <p>Tensão: ${escapeHtml(esquema.tensao)}</p>
+        <p>Tipo de Ligação: ${escapeHtml(esquema.tipoLigacao)}</p>
+        <p>Código: ${escapeHtml(esquema.codigo) || '---'}</p>
+        <p class="observacoes">Observações: ${esquema.observacoes ? escapeHtml(esquema.observacoes).replace(/\n/g, '<br>') : '---'}</p>
+        ${esquema.imagem ? `<img src="${escapeHtml(urlSegura(esquema.imagem))}" alt="Imagem do esquema" style="max-width: 100%; width: 300px;">` : '<p>Sem imagem</p>'}
+        ${esquema.imagem ? `<br><a href="${escapeHtml(urlSegura(esquema.imagem))}" target="_blank" rel="noopener">🔎 Abrir / baixar imagem</a>` : ''}
         ${arquivosHtml}
-        <button class="btn-editar" data-id="${esquema._id}">✏️ Editar</button>
-        <button class="btn-deletar" data-id="${esquema._id}">🗑️ Deletar</button>
+        <button class="btn-editar" data-id="${escapeHtml(esquema._id)}">✏️ Editar</button>
+        <button class="btn-deletar" data-id="${escapeHtml(esquema._id)}">🗑️ Deletar</button>
       `;
 
       resultado.appendChild(div);
@@ -94,7 +88,7 @@ formListar.addEventListener('submit', async function (event) {
         if (confirm('Tem certeza que deseja deletar este esquema?')) {
           toggleLoading(true);
           try {
-            const deleteResponse = await fetch(`https://bsmotores-esquemas.onrender.com/api/motores/${id}`, {
+            const deleteResponse = await fetchAutenticado(`${API_URL}/${id}`, {
               method: 'DELETE',
             });
 
@@ -107,7 +101,7 @@ formListar.addEventListener('submit', async function (event) {
             }
           } catch (err) {
             console.error('Erro ao deletar:', err);
-            alert('❌ Erro de conexão com o servidor.');
+            alert('❌ ' + (err.message === 'Senha não informada.' ? err.message : 'Erro de conexão com o servidor.'));
           } finally {
             toggleLoading(false);
           }
